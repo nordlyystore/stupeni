@@ -1490,6 +1490,8 @@ Reply with ONLY JSON:
 function startPractice(id, extra) {
   const w = words[id]; if (!w) return;
   if (!extra && w.state === 'new') { w.state = 'practice'; w.introDay = dayKey(); w.practice = { items: [] }; Store.putWord(w); }
+  // a word started on an earlier day and resumed now counts for today
+  else if (!extra && w.state === 'practice' && w.introDay !== dayKey()) { w.introDay = dayKey(); Store.putWord(w); }
   ui.prac = { id, extra: !!extra, items: extra ? [] : null, input: '', checking: false, err: '', redo: false, showCard: true };
   ui.view = 'practice'; render(); scrollTo(0, 0);
   if (!hasCard(w) && AI.ready()) ensureCard(w).then(() => { if (ui.view === 'practice') render(); }).catch(() => { });
@@ -1596,7 +1598,7 @@ function finishPractice() {
   const p = ui.prac; const w = words[p.id];
   const items = pracItems();
   w.mySentences = [...(w.mySentences || []), ...items.map(it => sentRecord(it.text, it.r, it.at, p.extra ? 'extra' : 'new', it.topic))].slice(-40);
-  if (!p.extra) { w.state = 'review'; w.fsrs = FSRS.next(null, 3); delete w.practice; }
+  if (!p.extra) { w.state = 'review'; w.fsrs = FSRS.next(null, 3); w.introDay = dayKey(); delete w.practice; }
   Store.putWord(w); ui.prac = null; ui.view = p.extra ? 'words' : 'today'; render(); updateBadge();
   toast(p.extra ? 'Предложения сохранены' : `«${w.word}» добавлено в повторение`);
 }
